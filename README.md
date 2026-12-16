@@ -90,10 +90,12 @@ uv pip install -e .
     }
   ]
 }
-范围：章节解析与本地单集登记；偏移为占位值，未合成音频。
+Scope: chapter parsing and local episode registry; offsets are placeholders, no audio synthesized.
 ```
 
-完整命令与输出保存在 [docs/demo-results.json](./docs/demo-results.json). 输入和复现代码均随仓提供。
+完整命令与输出保存在 [docs/demo-results.json](./docs/demo-results.json)。输入和复现代码均随仓提供。
+
+同一栏目在单把锁定音色下的 10 期样例 RSS（说明性示例，音频 URL 未发布）：[docs/demo/xiaoyuzhou-sample-rss.xml](./docs/demo/xiaoyuzhou-sample-rss.xml)。
 
 ![已有终端录制](./assets/demo.gif)
 
@@ -109,7 +111,7 @@ lanyin add ./examples/ep01.md
 lanyin voice show
 ```
 
-配置好音色锁和 MINIMAX_API_KEY 后，`lanyin build ./examples/ep01.md` 逐章合成并写入 dist/ep01.mp3，`lanyin export rss` 读取已有音频生成 dist/rss.xml。
+配置好音色锁和 MINIMAX_API_KEY 后，`lanyin build ./examples/ep01.md` 逐章合成并写入 dist/examples/ep01.mp3，`lanyin export rss` 读取已有音频生成 dist/rss.xml。
 
 ## 配置
 

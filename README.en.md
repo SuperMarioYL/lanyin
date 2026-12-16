@@ -95,6 +95,8 @@ Scope: chapter parsing and local episode registry; offsets are placeholders, no 
 
 The complete command and output are recorded in [docs/demo-results.json](./docs/demo-results.json). Inputs and reproduction code are included in the repository.
 
+A 10-episode sample RSS for one column under a single locked voice (illustrative example, audio URLs are not published): [docs/demo/xiaoyuzhou-sample-rss.xml](./docs/demo/xiaoyuzhou-sample-rss.xml).
+
 ![Existing terminal recording](./assets/demo.gif)
 
 The existing recording is retained for context; the text example above documents the reproducible scenario.
@@ -109,7 +111,7 @@ lanyin add ./examples/ep01.md
 lanyin voice show
 ```
 
-Once a voice lock and MINIMAX_API_KEY are configured, `lanyin build ./examples/ep01.md` synthesizes each chapter into dist/ep01.mp3 and `lanyin export rss` reads the built audio to write dist/rss.xml.
+Once a voice lock and MINIMAX_API_KEY are configured, `lanyin build ./examples/ep01.md` synthesizes each chapter into dist/examples/ep01.mp3 and `lanyin export rss` reads the built audio to write dist/rss.xml.
 
 ## Configuration
 
