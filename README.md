@@ -34,10 +34,10 @@ config.py 读取 lanyin.toml 并管理本地登记文件；chapter.py 使用 Mar
 
 | 组件 | 职责 |
 | --- | --- |
-| `Column TOML` | name and heading level |
-| `Markdown parser` | ordered chapter titles |
-| `Episode registry` | source and chapter metadata |
-| `Voice profile` | provider voice ID |
+| `Column TOML` | 栏目名、标题级别与导出平台 |
+| `Markdown parser` | 有序章节标题 |
+| `Episode registry` | 来源与章节元数据 |
+| `Voice profile` | 服务商音色 ID |
 
 ## 安装与快速上手
 
@@ -66,7 +66,7 @@ uv pip install -e .
   <img src="./assets/presentation/process-light.svg" width="960" alt="Process diagram">
 </picture>
 
-One locally registered episode with three chapter titles; all timing offsets remain zero.
+本地登记某一期，解析出三个章节标题；所有时间偏移仍为零。
 
 ```text
 {
@@ -90,7 +90,7 @@ One locally registered episode with three chapter titles; all timing offsets rem
     }
   ]
 }
-Scope: chapter parsing and local episode registry; offsets are placeholders, no audio synthesized.
+范围：章节解析与本地单集登记；偏移为占位值，未合成音频。
 ```
 
 完整命令与输出保存在 [docs/demo-results.json](./docs/demo-results.json). 输入和复现代码均随仓提供。
@@ -109,9 +109,11 @@ lanyin add ./examples/ep01.md
 lanyin voice show
 ```
 
+配置好音色锁和 MINIMAX_API_KEY 后，`lanyin build ./examples/ep01.md` 逐章合成并写入 dist/ep01.mp3，`lanyin export rss` 读取已有音频生成 dist/rss.xml。
+
 ## 配置
 
-[column] 定义 column_id、column_name、chapter_heading_level（默认 2）和 platform_target（xiaoyuzhou 或 ximalaya）。.lanyin/voice-lock.json 保存音色档案，.lanyin/episodes.json 保存来源及标题。服务商操作需要 MINIMAX_API_KEY，MINIMAX_GROUP_ID 是可选端点配置。build 之后，章节偏移来自每个章节音频的实际时长。
+[column] 定义 column_id、column_name、chapter_heading_level（默认 2）和 platform_target（xiaoyuzhou 或 ximalaya）。.lanyin/voice-lock.json 保存音色档案，.lanyin/episodes.json 保存来源及标题。服务商操作需要 MINIMAX_API_KEY，MINIMAX_GROUP_ID 是可选端点配置。build 之后，章节偏移来自每个章节音频的实际时长；项目内来源按相对目录写入 dist/（a/ep01.md 生成 dist/a/ep01.mp3，根目录单集生成 dist/ep01.mp3），项目外来源使用带路径哈希的文件名。
 
 ## 集成与职责分工
 
@@ -126,11 +128,11 @@ lanyin voice show
 
 | 路径 | 已实现职责 |
 | --- | --- |
-| Markdown | heading-based chapter extraction |
-| TOML | column configuration |
-| JSON | episode and voice metadata |
-| MiniMax API | voice-profile request client |
-| RSS helper | XML generation from supplied metadata |
+| Markdown | 按标题提取章节 |
+| TOML | 栏目配置 |
+| JSON | 单集与音色元数据 |
+| MiniMax API | 音色档案请求客户端 |
+| RSS helper | 由给定元数据生成 XML |
 
 ## 限制与后续方向
 
@@ -138,8 +140,8 @@ lanyin voice show
 - RSS 导出需要已生成音频的单集。示例 RSS URL 是说明性内容，不代表已发布音频。
 - 记录示例未测量音色质量、跨集一致性或平台导入。
 
-已实现栏目初始化、Markdown 章节、单集登记、服务商客户端、音色档案保存和按章节合成（含带时间信息的 ID3 章节帧与音频拼接）。托管、订阅和音色市场尚未实现。
+已实现栏目初始化、Markdown 章节、单集登记、服务商客户端、音色档案保存、按章节合成（含带时间信息的 ID3 章节帧与音频拼接）以及 RSS 生成与导出。托管、订阅和音色市场尚未实现。
 
 ## 许可与贡献
 
-许可见 [LICENSE](./LICENSE). 反馈问题时请提供最小输入、执行命令和实际输出。
+许可协议见 [LICENSE](./LICENSE)。反馈问题时请提供最小输入、执行命令和实际输出。

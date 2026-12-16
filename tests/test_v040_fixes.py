@@ -241,6 +241,24 @@ def test_client_translates_transport_errors() -> None:
         client.close()
 
 
+def test_clone_voice_non_json_body_raises_minimax_error(tmp_path: Path) -> None:
+    sample = tmp_path / "voice.mp3"
+    sample.write_bytes(b"fake sample")
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200, content=b"<html>502 bad gateway</html>",
+            headers={"content-type": "text/html"},
+        )
+
+    client = MiniMaxClient(api_key="sk-test", transport=httpx.MockTransport(handler))
+    try:
+        with pytest.raises(MiniMaxError, match="non-object body"):
+            client.clone_voice(sample, voice_name="N")
+    finally:
+        client.close()
+
+
 def test_voice_lock_provider_error_exits_cleanly(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("MINIMAX_API_KEY", "sk-test")

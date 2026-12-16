@@ -34,7 +34,7 @@ config.py reads lanyin.toml and manages local registry files. chapter.py uses Ma
 
 | Component | Responsibility |
 | --- | --- |
-| `Column TOML` | name and heading level |
+| `Column TOML` | name, heading level and export platform |
 | `Markdown parser` | ordered chapter titles |
 | `Episode registry` | source and chapter metadata |
 | `Voice profile` | provider voice ID |
@@ -109,9 +109,11 @@ lanyin add ./examples/ep01.md
 lanyin voice show
 ```
 
+Once a voice lock and MINIMAX_API_KEY are configured, `lanyin build ./examples/ep01.md` synthesizes each chapter into dist/ep01.mp3 and `lanyin export rss` reads the built audio to write dist/rss.xml.
+
 ## Configuration
 
-[column] defines column_id, column_name, chapter_heading_level (default 2) and platform_target (xiaoyuzhou or ximalaya). .lanyin/voice-lock.json stores the voice profile and .lanyin/episodes.json stores sources and chapter titles. MINIMAX_API_KEY is required for provider operations; MINIMAX_GROUP_ID is optional endpoint configuration. After a build, chapter offsets come from the measured duration of each chapter's audio.
+[column] defines column_id, column_name, chapter_heading_level (default 2) and platform_target (xiaoyuzhou or ximalaya). .lanyin/voice-lock.json stores the voice profile and .lanyin/episodes.json stores sources and chapter titles. MINIMAX_API_KEY is required for provider operations; MINIMAX_GROUP_ID is optional endpoint configuration. After a build, chapter offsets come from the measured duration of each chapter's audio; sources inside the project mirror their relative directory under dist/ (a/ep01.md builds to dist/a/ep01.mp3, a root-level episode to dist/ep01.mp3), while sources outside it use a path-hashed filename.
 
 ## Integrations and responsibilities
 
@@ -138,7 +140,7 @@ The local parser and registry work without API access. The voice-lock path requi
 - RSS export needs built episodes. Example RSS URLs are illustrative, not published audio.
 - No voice quality, cross-episode consistency or platform ingestion was measured in the recorded example.
 
-Implemented: column setup, Markdown chapters, episode registry, provider client, voice-profile persistence and per-chapter synthesis (timed ID3 chapter frames and audio concatenation included). Hosting, subscriptions and voice marketplaces are not implemented.
+Implemented: column setup, Markdown chapters, episode registry, provider client, voice-profile persistence, per-chapter synthesis (timed ID3 chapter frames and audio concatenation included), and RSS generation/export. Hosting, subscriptions and voice marketplaces are not implemented.
 
 ## License and contributions
 

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import xml.etree.ElementTree as ET
 
+import pytest
+
 from lanyin.export_rss import ExportError, export_series, generate_rss
 
 
@@ -68,12 +70,19 @@ def test_generate_rss_escapes_special_chars() -> None:
     assert root.find("channel").findtext("title") == "<硅谷>&早茶"
 
 
+def test_generate_rss_escapes_enclosure_length_attribute() -> None:
+    ep = {**_ep(1), "size_bytes": '12"34'}
+    xml = generate_rss([ep], channel=_channel())
+    root = ET.fromstring(xml)
+    enc = root.find("channel/item/enclosure")
+    assert enc.attrib["length"] == '12"34'
+
+
 def test_export_series_no_episodes_raises(tmp_path) -> None:
-    # no dist/ and no built episodes in m1
-    with __import__("pytest").raises(ExportError, match="no built episodes"):
+    with pytest.raises(ExportError, match="no built episodes"):
         export_series("xiaoyuzhou", root=tmp_path)
 
 
 def test_export_series_unknown_platform_raises(tmp_path) -> None:
-    with __import__("pytest").raises(ExportError, match="unknown platform"):
+    with pytest.raises(ExportError, match="unknown platform"):
         export_series("spotify", root=tmp_path)

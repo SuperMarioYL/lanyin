@@ -101,6 +101,11 @@ class MiniMaxClient:
                 data["group_id"] = self._group_id
             resp = self._post("/voice_clone", files=files, data=data)
         payload = _parse(resp)
+        if not isinstance(payload, dict):
+            raise MiniMaxError(
+                "MiniMax API returned a non-object body: "
+                f"{type(payload).__name__}"
+            )
         # schema_unverified: tolerate a few common field names. Missing or
         # non-object nested fields are treated as empty so a null `data` or
         # `voice` converges on the declared MiniMaxError channel.

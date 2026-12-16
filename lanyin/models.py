@@ -19,7 +19,8 @@ class ChapterSchema(BaseModel):
     """How Markdown headings map to chapter marks.
 
     ``heading_level`` is the heading level (e.g. ``2`` for ``##``) that becomes
-    a chapter boundary; ``marker`` is the ID3 frame id used when embedding.
+    a chapter boundary; ``marker`` records that chapters are embedded as ID3
+    ``CHAP`` frames (the embedder always writes CHAP frames).
     """
 
     heading_level: int = 2

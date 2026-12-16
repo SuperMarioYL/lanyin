@@ -27,7 +27,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   entries without a local path remain supported.
 - Provider HTTP 200 responses with a null or non-object JSON body raise
   `MiniMaxError` instead of leaking `AttributeError` from `synthesize` or
-  `clone_voice`.
+  `clone_voice`. `clone_voice` also raises `MiniMaxError` for a non-JSON
+  response body instead of failing when it tries to read fields from raw bytes.
+- The RSS `<enclosure length>` attribute is escaped like every other XML
+  attribute, so a non-numeric size cannot produce malformed XML.
 - Malformed `lanyin.toml` shape (`column = "oops"`) and non-UTF-8 config bytes
   raise `ConfigError` instead of leaking `TypeError`/`UnicodeDecodeError`.
 - Non-UTF-8 `.lanyin/voice-lock.json` bytes raise `VoiceLockError`, so

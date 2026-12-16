@@ -8,7 +8,7 @@ into a 小宇宙/喜马拉雅-compatible podcast RSS feed (the artifact the plan
 entries whose audio exists in ``dist/``) and writes ``dist/rss.xml`` in the
 platform given by ``--platform`` or, by default, the column's
 ``platform_target``. It does not host the audio — enclosures keep their local
-``dist/<stem>.mp3`` path and the user uploads the files to the platform.
+``dist/`` path and the user uploads the files to the platform.
 """
 
 from __future__ import annotations
@@ -161,7 +161,7 @@ def _render_item(ep: dict) -> str:
     guid = escape(str(ep.get("guid", audio_raw or title_raw)))
     pub = escape(_iso(ep.get("pub_date", ep.get("published_at"))))
     desc = escape(str(ep.get("description", "")))
-    size = str(ep.get("size_bytes", "0"))
+    size = _attr(ep.get("size_bytes", "0"))
     return (
         "    <item>\n"
         f"      <title>{title}</title>\n"
