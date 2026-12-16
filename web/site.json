@@ -11,9 +11,13 @@
   "meta": {
     "visual_style": "neon-particle",
     "demo_source": "docs/demo-results.json",
-    "content_version": 3
+    "content_version": 4
   },
   "hero": {
+    "eyebrow": {
+      "en": "Open source CLI · Column preparation",
+      "zh": "开源 CLI · 栏目准备"
+    },
     "headline": {
       "en": "Organize a column before narrating it",
       "zh": "先整理栏目，再准备配音"
@@ -68,8 +72,14 @@
     "source": "https://github.com/SuperMarioYL/lanyin/blob/main/docs/demo-results.json",
     "steps": [
       {
-        "label": "Recorded run",
-        "body": "Markdown heading parsing and local episode-registry round trip. No TTS request or synthesized audio.",
+        "label": {
+          "en": "Recorded run",
+          "zh": "录制运行"
+        },
+        "body": {
+          "en": "Markdown heading parsing and local episode-registry round trip. No TTS request or synthesized audio.",
+          "zh": "Markdown 标题解析与本地单集登记往返；不发起 TTS 请求，也不合成音频。"
+        },
         "command": ".venv/bin/python examples/presentation_demo.py",
         "output": "{\n  \"column_id\": \"cache-notes\",\n  \"episodes\": 1,\n  \"chapters\": [\n    {\n      \"title\": \"认识缓存\",\n      \"start_offset\": 0.0,\n      \"end_offset\": 0.0\n    },\n    {\n      \"title\": \"失效策略\",\n      \"start_offset\": 0.0,\n      \"end_offset\": 0.0\n    },\n    {\n      \"title\": \"下一步\",\n      \"start_offset\": 0.0,\n      \"end_offset\": 0.0\n    }\n  ]\n}\nScope: chapter parsing and local episode registry; offsets are placeholders, no audio synthesized.",
         "image": "/assets/presentation/demo-0-light.svg",
@@ -83,8 +93,8 @@
       "zh": "本地上手"
     },
     "body": {
-      "en": "The example embeds a complete Markdown episode, creates a temporary column, saves its parsed chapters and reloads the registry. It produces metadata only.",
-      "zh": "示例内含完整 Markdown 单集内容，在临时目录创建栏目、保存解析后的章节并重新读取登记文件，只生成元数据。"
+      "en": "Install from source, then run the included example. The example needs no audio service or API key and produces metadata only.",
+      "zh": "从源码安装并运行随仓示例；示例不需要音频服务或 API 密钥，只生成元数据。"
     },
     "steps": [
       {
@@ -119,8 +129,18 @@
   ],
   "scene": {
     "kind": "neon-graph",
+    "caption": {
+      "en": "Illustrative particle scene of the column preparation flow; exact output comes from the recorded example below.",
+      "zh": "栏目准备流程的示意粒子场景；具体输出见下方录制示例。"
+    },
     "fallback": "/assets/presentation/scene-dark.svg",
     "fallbackLight": "/assets/presentation/scene-light.svg"
+  },
+  "footer": {
+    "tag": {
+      "en": "Prepare the column, parse its chapters, lock its voice.",
+      "zh": "整理栏目、解析章节、锁定音色。"
+    }
   },
   "story": {
     "intro": {
@@ -140,8 +160,8 @@
           "zh": "处理过程"
         },
         "body": {
-          "en": "config.py reads lanyin.toml and manages local registry files. chapter.py uses MarkdownIt to extract headings without raw emphasis syntax. The add command stores chapter data per resolved source path. voice_lock.py uploads a selected reference through MiniMax and persists the resulting profile; synthesize_episode synthesizes each chapter in the locked voice, concatenates the audio and embeds the chapter frames.",
-          "zh": "config.py 读取 lanyin.toml 并管理本地登记文件；chapter.py 使用 MarkdownIt 提取标题、去掉强调等语法。add 按归一化的来源路径保存章节数据。voice_lock.py 通过 MiniMax 上传选定参考音频并保存返回档案；synthesize_episode 以锁定的音色逐章合成、拼接音频并嵌入章节帧。"
+          "en": "The included example embeds one Markdown episode, reads its headings, registers the parsed episode locally and reloads the registry. Its result is one episode with three chapter titles; the timing offsets remain placeholders because no audio is synthesized.",
+          "zh": "随仓示例内含一篇完整 Markdown 单集，解析其标题并保存本地登记，再重新读取登记文件。示例输出一期、三个章节标题；由于未合成音频，时间偏移仍为占位值。"
         },
         "image": {
           "light": "/assets/presentation/process-light.svg",
@@ -208,8 +228,8 @@
           "zh": "配置"
         },
         "body": {
-          "en": "[column] defines column_id, column_name, chapter_heading_level (default 2) and platform_target (xiaoyuzhou or ximalaya). .lanyin/voice-lock.json stores the voice profile and .lanyin/episodes.json stores sources and chapter titles. MINIMAX_API_KEY is required for provider operations; MINIMAX_GROUP_ID is optional endpoint configuration. After a build, chapter offsets come from the measured duration of each chapter's audio.",
-          "zh": "[column] 定义 column_id、column_name、chapter_heading_level（默认 2）和 platform_target（xiaoyuzhou 或 ximalaya）。.lanyin/voice-lock.json 保存音色档案，.lanyin/episodes.json 保存来源及标题。服务商操作需要 MINIMAX_API_KEY，MINIMAX_GROUP_ID 是可选端点配置。build 之后，章节偏移来自每个章节音频的实际时长。"
+          "en": "[column] defines column_id, column_name, chapter_heading_level (default 2) and platform_target (xiaoyuzhou or ximalaya). .lanyin/voice-lock.json stores the voice profile and .lanyin/episodes.json stores sources and chapter titles. MINIMAX_API_KEY is required for provider operations; MINIMAX_GROUP_ID is optional endpoint configuration. After a build, chapter offsets come from the measured duration of each chapter's audio. For project sources, output mirrors the relative directory under dist/ (a/ep01.md builds to dist/a/ep01.mp3; a root-level episode builds to dist/ep01.mp3), while sources outside the project use a path-hashed filename. A build refuses a destination already owned by another registered episode, and a failed build preserves the previous MP3 and registry instead of leaving a half-updated state.",
+          "zh": "[column] 定义 column_id、column_name、chapter_heading_level（默认 2）和 platform_target（xiaoyuzhou 或 ximalaya）。.lanyin/voice-lock.json 保存音色档案，.lanyin/episodes.json 保存来源及标题。服务商操作需要 MINIMAX_API_KEY，MINIMAX_GROUP_ID 是可选端点配置。build 之后，章节偏移来自每个章节音频的实际时长。项目内来源按相对目录写入 dist/（a/ep01.md 生成 dist/a/ep01.mp3，根目录单集生成 dist/ep01.mp3），项目外来源使用带路径哈希的文件名。若目标文件已被其他登记单集占用，build 会拒绝写入；构建失败时会保留原有 MP3 与登记文件，不留下半更新状态。"
         }
       },
       {
@@ -218,8 +238,8 @@
           "zh": "进一步使用"
         },
         "body": {
-          "en": "Run init in the directory that will own lanyin.toml. add replaces the registry entry for the same source file: paths are normalized, so ./ep01.md and an absolute path update one entry. voice show prints an existing lock and exits 1 if none exists. To create one, configure the provider variables and use voice lock --sample ./voice.mp3 --name \"Narrator\" with a sample you are authorized to use.",
-          "zh": "在准备保存 lanyin.toml 的目录运行 init。add 会替换同一来源文件的登记条目：路径已归一化，./ep01.md 与绝对路径指向同一条记录。voice show 显示现有音色锁，未创建时返回 1。创建音色锁需配置服务商变量，再以有权使用的参考音频运行 voice lock --sample ./voice.mp3 --name \"Narrator\"。"
+          "en": "Run init in the directory that will own lanyin.toml. add replaces the registry entry for the same source file: paths are normalized, so ./ep01.md and an absolute path update one entry. voice show prints an existing lock and exits 1 if none exists. To create one, configure the provider variables and use voice lock --sample ./voice.mp3 --name \"Narrator\" with a sample you are authorized to use. Once a voice lock and MINIMAX_API_KEY are configured, lanyin build ./examples/ep01.md synthesizes each chapter into dist/examples/ep01.mp3, and lanyin export rss reads built audio to write dist/rss.xml.",
+          "zh": "在准备保存 lanyin.toml 的目录运行 init。add 会替换同一来源文件的登记条目：路径已归一化，./ep01.md 与绝对路径指向同一条记录。voice show 显示现有音色锁，未创建时返回 1。创建音色锁需配置服务商变量，再以有权使用的参考音频运行 voice lock --sample ./voice.mp3 --name \"Narrator\"。配置好音色锁和 MINIMAX_API_KEY 后，lanyin build ./examples/ep01.md 逐章合成并写入 dist/examples/ep01.mp3，lanyin export rss 读取已有音频生成 dist/rss.xml。"
         },
         "code": "lanyin init my-column --heading-level 2\nlanyin add ./examples/ep01.md\nlanyin voice show"
       }
