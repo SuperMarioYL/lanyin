@@ -1,10 +1,9 @@
 """v0.4.0 regression tests: local-state validation, RSS export output, export
-platform selection and messages, provider error contract, and version lockstep."""
+platform selection and messages, and provider error contract."""
 
 from __future__ import annotations
 
 import json
-import tomllib
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from pathlib import Path
@@ -13,7 +12,6 @@ import httpx
 import pytest
 from typer.testing import CliRunner
 
-from lanyin import __version__
 from lanyin.cli import app
 from lanyin.config import (
     ConfigError,
@@ -188,6 +186,8 @@ def test_itunes_category_is_escaped_exactly_once() -> None:
 
 def test_export_series_uses_configured_platform_target(tmp_path: Path) -> None:
     init_config("硅谷早茶", platform_target="ximalaya", root=tmp_path)
+    (tmp_path / "dist").mkdir()
+    (tmp_path / "dist" / "ep01.mp3").write_bytes(_silent_mp3(5))
     save_episodes(
         [{"source": str(tmp_path / "ep01.md"), "audio_path": "dist/ep01.mp3"}],
         root=tmp_path,
@@ -285,28 +285,4 @@ def test_build_non_mp3_payload_fails_cleanly(tmp_path: Path, monkeypatch) -> Non
     assert "Traceback" not in res.output
 
 
-# --- m17: version lockstep ----------------------------------------------------
-
-
-def test_version_lockstep_across_surfaces() -> None:
-    repo_root = Path(__file__).resolve().parent.parent
-    version = (repo_root / "VERSION").read_text(encoding="utf-8").strip()
-    pyproject = tomllib.loads((repo_root / "pyproject.toml").read_text(encoding="utf-8"))
-
-    assert version == "0.4.0"
-    assert pyproject["project"]["version"] == version
-    assert __version__ == version
-
-    changelog = (repo_root / "CHANGELOG.md").read_text(encoding="utf-8")
-    headings = [line for line in changelog.splitlines() if line.startswith("## [")]
-    # the NEWEST heading must be this version, not merely present somewhere
-    assert headings
-    assert headings[0].startswith(f"## [{version}] ")
-    for previous in ("## [0.1.0] - 2026-08-08", "## [0.2.0] - 2026-09-10",
-                     "## [0.3.0] - 2026-10-12"):
-        assert previous in changelog
-
-    site = json.loads((repo_root / "web" / "site.json").read_text(encoding="utf-8"))
-    # content_version is a monotonic integer site-refresh counter, not a version
-    assert isinstance(site["meta"]["content_version"], int)
-    assert site["meta"]["content_version"] >= 3
+# version lockstep moved forward to tests/test_v050_fixes.py::test_version_lockstep_across_surfaces

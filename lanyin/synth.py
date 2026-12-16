@@ -12,7 +12,10 @@ voice — that would break the lock).
 
 from __future__ import annotations
 
+import hashlib
 import io
+import os
+import tempfile
 from pathlib import Path
 
 from . import chapter, tts_minimax, voice_lock
@@ -20,6 +23,7 @@ from .config import (
     dist_dir,
     episodes_path,
     load_episodes,
+    project_root,
     require_config,
     save_episodes,
 )
@@ -104,11 +108,46 @@ def _audio_seconds(mp3_bytes: bytes) -> float:
         ) from exc
 
 
-def _upsert_registry(episode: Episode, *, root: Path | None) -> None:
+def _episode_output_path(resolved_source: Path, root: Path) -> tuple[Path, str]:
+    """Return the dist destination and registry audio_path for a resolved source.
+
+    Sources inside the project root mirror their project-relative directory
+    path under ``dist/`` (``a/ep01.md`` → ``dist/a/ep01.mp3``), so two
+    registered files sharing a stem cannot overwrite one another. A source
+    outside the root gets a short content-free hash of its absolute path.
+    """
+    dist = dist_dir(root)
+    try:
+        rel = resolved_source.relative_to(root)
+    except ValueError:
+        digest = hashlib.sha256(str(resolved_source).encode("utf-8")).hexdigest()[:8]
+        rel = Path(f"{resolved_source.stem}-{digest}.mp3")
+    else:
+        rel = rel.with_suffix(".mp3")
+    return dist / rel, f"{dist.name}/{rel.as_posix()}"
+
+
+def _check_destination_owner(
+    registry: list[dict], audio_path: str, resolved_source: Path
+) -> None:
+    """Refuse to write over a destination already owned by another episode."""
+    for entry in registry:
+        if entry.get("audio_path") != audio_path:
+            continue
+        owner = entry.get("source")
+        if not owner or Path(str(owner)).resolve() != resolved_source:
+            raise SynthError(
+                f"refusing to overwrite {audio_path}: it is already owned by "
+                f"another registered episode ({owner})"
+            )
+
+
+def _upsert_registry(
+    episode: Episode, *, registry: list[dict], root: Path | None
+) -> None:
     """Insert or replace the registry entry for this episode's resolved source."""
-    registry = load_episodes(root)
-    registry = [e for e in registry if e.get("source") != episode.source]
-    registry.append(
+    updated = [e for e in registry if e.get("source") != episode.source]
+    updated.append(
         {
             "source": episode.source,
             "column_id": episode.column_id,
@@ -118,7 +157,7 @@ def _upsert_registry(episode: Episode, *, root: Path | None) -> None:
             "duration_seconds": episode.duration_seconds,
         }
     )
-    save_episodes(registry, root=root)
+    save_episodes(updated, root=root)
 
 
 def synthesize_episode(
@@ -141,9 +180,14 @@ def synthesize_episode(
     src = Path(episode_md)
     if not src.exists():
         raise SynthError(f"episode file not found: {src}")
+    resolved_source = src.resolve()
+    root_path = project_root(root)
 
-    cfg = require_config(root)
-    lock = voice_lock.load_lock(root)
+    cfg = require_config(root_path)
+    # load/validate the registry before synthesis so a corrupt registry fails
+    # fast and never leaves a half-built episode or clobbers previous audio
+    registry = load_episodes(root_path)
+    lock = voice_lock.load_lock(root_path)
     if lock is None:
         raise SynthError(
             f"no voice lock at {voice_lock.lock_path(root)} — run "
@@ -160,6 +204,9 @@ def synthesize_episode(
     sections = chapter.parse_sections(text, heading_level=cfg.chapter_heading_level)
     if not sections:
         raise SynthError(f"no chapter content in {src}")
+
+    out, audio_path = _episode_output_path(resolved_source, root_path)
+    _check_destination_owner(registry, audio_path, resolved_source)
 
     owns_client = client is None
     if client is None:
@@ -190,21 +237,33 @@ def synthesize_episode(
         for (title, _text), start, duration in zip(sections, starts, durations)
     ]
 
-    out = dist_dir(root) / f"{src.stem}.mp3"
+    # Write the audio into a temp file on the dist filesystem, embed chapters,
+    # persist the registry atomically, and only then swap the temp MP3 onto the
+    # final path. A failure leaves the previous dist MP3 and registry intact.
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_bytes(b"".join(chunks))
-    embed_chapters(out, chapters)
-
-    total = float(MP3(out).info.length)
-    episode = Episode(
-        column_id=cfg.column_id,
-        source=str(src.resolve()),
-        chapters=chapters,
-        audio_path=f"{dist_dir(root).name}/{out.name}",
-        size_bytes=out.stat().st_size,
-        duration_seconds=round(total, 3),
+    fd, tmp_name = tempfile.mkstemp(
+        prefix=f".{out.name}.", suffix=".tmp.mp3", dir=out.parent
     )
-    _upsert_registry(episode, root=Path(root) if root else None)
+    tmp = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(b"".join(chunks))
+        embed_chapters(tmp, chapters)
+
+        total = float(MP3(tmp).info.length)
+        episode = Episode(
+            column_id=cfg.column_id,
+            source=str(resolved_source),
+            chapters=chapters,
+            audio_path=audio_path,
+            size_bytes=tmp.stat().st_size,
+            duration_seconds=round(total, 3),
+        )
+        _upsert_registry(episode, registry=registry, root=root_path)
+        os.replace(tmp, out)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
     return episode
 
 

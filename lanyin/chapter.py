@@ -19,6 +19,11 @@ class ChapterError(Exception):
     """Raised when an episode file cannot be read or parsed as markdown."""
 
 
+def _normalize_markdown(markdown_text: str) -> str:
+    """Strip a single leading UTF-8 BOM so BOM and BOM-less files parse alike."""
+    return markdown_text.removeprefix("\ufeff")
+
+
 def parse_chapters(markdown_text: str, *, heading_level: int = 2) -> list[Chapter]:
     """Parse ``markdown_text``; return one ``Chapter`` per heading.
 
@@ -28,6 +33,7 @@ def parse_chapters(markdown_text: str, *, heading_level: int = 2) -> list[Chapte
     raw Markdown syntax is stripped so the title reads cleanly in a chapter
     list.
     """
+    markdown_text = _normalize_markdown(markdown_text)
     md = MarkdownIt("commonmark")
     tokens = md.parse(markdown_text)
     tag = f"h{heading_level}"
@@ -71,6 +77,7 @@ def parse_sections(
     dropped; a document with no headings at the configured level is returned as
     a single ``("", text)`` section (the caller names it from the file stem).
     """
+    markdown_text = _normalize_markdown(markdown_text)
     md = MarkdownIt("commonmark")
     tokens = md.parse(markdown_text)
     tag = f"h{heading_level}"

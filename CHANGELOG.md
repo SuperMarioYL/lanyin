@@ -4,6 +4,35 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-17
+
+### Fixed
+
+- Episodes that share a file stem no longer overwrite each other's audio or
+  share one RSS enclosure/guid: a source inside the project mirrors its
+  project-relative directory under `dist/` (`a/ep01.md` builds to
+  `dist/a/ep01.mp3`), a source outside it gets a short path hash, and a build
+  refuses before writing when the computed destination is owned by another
+  registered episode.
+- A failed build no longer clobbers the previously valid dist MP3 or leaves a
+  half-updated registry: the registry is loaded and validated before synthesis,
+  the audio and ID3 chapters are written to a temporary file in `dist/`, the
+  registry is saved atomically (temp file + replace), and only then is the MP3
+  swapped into place. Failures remove temp files and preserve prior state.
+- Markdown files with a leading UTF-8 BOM parse the same as BOM-less files in
+  both `parse_chapters` and `parse_sections`, so the first chapter is no longer
+  silently dropped or folded into the next section's preamble.
+- `lanyin export rss` rejects built registry entries whose local MP3 is missing
+  from `dist/` instead of emitting dangling enclosures; remote `audio_url`
+  entries without a local path remain supported.
+- Provider HTTP 200 responses with a null or non-object JSON body raise
+  `MiniMaxError` instead of leaking `AttributeError` from `synthesize` or
+  `clone_voice`.
+- Malformed `lanyin.toml` shape (`column = "oops"`) and non-UTF-8 config bytes
+  raise `ConfigError` instead of leaking `TypeError`/`UnicodeDecodeError`.
+- Non-UTF-8 `.lanyin/voice-lock.json` bytes raise `VoiceLockError`, so
+  `lanyin voice show` prints the clean one-line error instead of a traceback.
+
 ## [0.4.0] - 2026-11-10
 
 ### Fixed

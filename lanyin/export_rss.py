@@ -17,7 +17,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-from .config import dist_dir, load_config, load_episodes
+from .config import dist_dir, load_config, load_episodes, project_root
 from .models import Episode
 
 
@@ -219,10 +219,21 @@ def _load_built_episodes(root: Path | str | None = None) -> list[dict]:
 
     ``add`` registers source + chapter titles but no audio; ``build`` fills in
     ``audio_path``/``size_bytes``/``duration_seconds``. Only built entries are
-    exportable; ``load_episodes`` owns reading (and rejecting) the file.
+    exportable: a local ``audio_path`` must resolve to an existing file under
+    the project root (no dangling enclosures), while a remote ``audio_url``
+    entry without a local path keeps its existing branch. ``load_episodes``
+    owns reading (and rejecting) the file.
     """
-    return [
-        entry
-        for entry in load_episodes(root)
-        if entry.get("audio_path") or entry.get("audio_url")
-    ]
+    built: list[dict] = []
+    base = project_root(root)
+    for entry in load_episodes(root):
+        audio_path = entry.get("audio_path")
+        if audio_path:
+            candidate = Path(str(audio_path))
+            if not candidate.is_absolute():
+                candidate = base / candidate
+            if candidate.is_file():
+                built.append(entry)
+        elif entry.get("audio_url"):
+            built.append(entry)
+    return built

@@ -91,7 +91,11 @@ def load_lock(root: Path | str | None = None) -> ColumnVoiceLock | None:
     if not path.exists():
         return None
     try:
-        return ColumnVoiceLock.model_validate_json(path.read_text(encoding="utf-8"))
+        raw = path.read_text(encoding="utf-8")
+    except (UnicodeDecodeError, OSError) as exc:
+        raise VoiceLockError(f"corrupt voice lock at {path}: {exc}") from exc
+    try:
+        return ColumnVoiceLock.model_validate_json(raw)
     except ValidationError as exc:
         raise VoiceLockError(f"corrupt voice lock at {path}: {exc.errors()[0]['msg']}") from exc
 

@@ -1,0 +1,49 @@
+name: release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build wheel and sdist
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build --outdir dist
+      - name: Generate checksums
+        run: |
+          find dist -maxdepth 1 -type f ! -name checksums.txt -print0 \
+            | xargs -0 sha256sum > dist/checksums.txt
+      - name: Upload distribution artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: lanyin-dist
+          path: dist/
+
+  pypi:
+    # Opt-in: only runs when the repo variable PYPI_PUBLISH is set to "true"
+    # and a PyPI Trusted Publisher has been registered for this repository.
+    if: startsWith(github.ref, 'refs/tags/v') && vars.PYPI_PUBLISH == 'true'
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: lanyin-dist
+          path: dist/
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/

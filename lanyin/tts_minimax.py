@@ -101,11 +101,17 @@ class MiniMaxClient:
                 data["group_id"] = self._group_id
             resp = self._post("/voice_clone", files=files, data=data)
         payload = _parse(resp)
-        # schema_unverified: tolerate a few common field names.
+        # schema_unverified: tolerate a few common field names. Missing or
+        # non-object nested fields are treated as empty so a null `data` or
+        # `voice` converges on the declared MiniMaxError channel.
+        data = payload.get("data")
+        data = data if isinstance(data, dict) else {}
+        voice = payload.get("voice")
+        voice = voice if isinstance(voice, dict) else {}
         voice_id = (
             payload.get("voice_id")
-            or payload.get("data", {}).get("voice_id")
-            or payload.get("voice", {}).get("id")
+            or data.get("voice_id")
+            or voice.get("id")
         )
         if not voice_id:
             raise MiniMaxError(f"voice clone succeeded but no voice_id in response: {payload}")
@@ -132,9 +138,11 @@ class MiniMaxClient:
         payload = _parse(resp, expect_audio=True)
         if isinstance(payload, (bytes, bytearray)):
             return bytes(payload)
-        if "data" in payload and isinstance(payload["data"], (bytes, bytearray)):
-            return bytes(payload["data"])
-        audio = payload.get("audio") or payload.get("data", {}).get("audio")
+        data_field = payload.get("data")
+        if isinstance(data_field, (bytes, bytearray)):
+            return bytes(data_field)
+        data = data_field if isinstance(data_field, dict) else {}
+        audio = payload.get("audio") or data.get("audio")
         if isinstance(audio, str) and audio.startswith("http"):
             # fetch the generated MP3 from the returned URL
             try:
@@ -150,6 +158,12 @@ def _parse(resp: httpx.Response, *, expect_audio: bool = False) -> Any:
     if expect_audio and resp.headers.get("content-type", "").startswith("audio"):
         return resp.content
     try:
-        return resp.json()
+        payload = resp.json()
     except ValueError:
         return resp.content
+    if not isinstance(payload, dict):
+        raise MiniMaxError(
+            "MiniMax API returned a non-object JSON body: "
+            f"{type(payload).__name__}"
+        )
+    return payload

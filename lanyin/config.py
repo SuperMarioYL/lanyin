@@ -9,7 +9,9 @@ state — nothing leaves the user's machine except the MiniMax-H3 API call in
 from __future__ import annotations
 
 import json
+import os
 import re
+import tempfile
 import tomllib
 from pathlib import Path
 from typing import Literal
@@ -81,9 +83,11 @@ def load_config(root: Path | str | None = None) -> LanyinConfig | None:
         return None
     try:
         data = tomllib.loads(path.read_text(encoding="utf-8"))
-    except tomllib.TOMLDecodeError as exc:  # pragma: no cover - defensive
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError, OSError) as exc:
         raise ConfigError(f"invalid {CONFIG_FILENAME}: {exc}") from exc
     table = data.get("column", data)
+    if not isinstance(table, dict):
+        raise ConfigError(f"invalid {CONFIG_FILENAME}: [column] must be a table")
     try:
         return LanyinConfig(**table)
     except ValidationError as exc:
@@ -175,8 +179,22 @@ def load_episodes(root: Path | str | None = None) -> list[dict]:
 
 
 def save_episodes(episodes: list[dict], root: Path | str | None = None) -> Path:
+    """Write the registry atomically: serialize, write a temp file, then replace.
+
+    A serialization or write failure leaves the previous registry file
+    byte-identical instead of truncating it.
+    """
     d = lock_dir(root)
     d.mkdir(parents=True, exist_ok=True)
     path = episodes_path(root)
-    path.write_text(json.dumps(episodes, ensure_ascii=False, indent=2), encoding="utf-8")
+    payload = json.dumps(episodes, ensure_ascii=False, indent=2)
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=d)
+    tmp = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(payload)
+        os.replace(tmp, path)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
     return path
