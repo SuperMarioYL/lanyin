@@ -99,21 +99,25 @@ def render(repo):
 
         def save(kind, w, h, title, description, body, mobile=False, static=False):
             slug = f"{kind}{'-mobile' if mobile else ''}-{mode}"
-            css = (
-                'text{font-family:Arial,"Noto Sans",sans-se'
-                "rif}.flow{stroke-dasharray:10 110;animatio"
-                "n:flow 6s linear infinite}.pulse{animation"
-                ":pulse 5s ease-in-out infinite}.turn{trans"
-                "form-box:fill-box;transform-origin:center;"
-                "animation:turn 36s linear infinite}@keyfra"
-                "mes flow{to{stroke-dashoffset:-360}}@keyfr"
-                "ames pulse{0%,100%{opacity:.45}50%{opacity"
-                ":1}}@keyframes turn{to{transform:rotate(36"
-                "0deg)}}@media(prefers-reduced-motion:reduc"
-                "e){*{animation:none!important;transform:none!important}.flow{display:none}}"
-            )
             if static:
-                css += "*{animation:none!important;transform:none!important}.flow{display:none}"
+                css = (
+                    'text{font-family:Arial,"Noto Sans",sans-serif}'
+                    ".flow{display:none}"
+                )
+            else:
+                css = (
+                    'text{font-family:Arial,"Noto Sans",sans-se'
+                    "rif}.flow{stroke-dasharray:10 110;animatio"
+                    "n:flow 6s linear infinite}.pulse{animation"
+                    ":pulse 5s ease-in-out infinite}.turn{trans"
+                    "form-box:fill-box;transform-origin:center;"
+                    "animation:turn 36s linear infinite}@keyfra"
+                    "mes flow{to{stroke-dashoffset:-360}}@keyfr"
+                    "ames pulse{0%,100%{opacity:.45}50%{opacity"
+                    ":1}}@keyframes turn{to{transform:rotate(36"
+                    "0deg)}}@media(prefers-reduced-motion:reduc"
+                    "e){*{animation:none!important;transform:none!important}.flow{display:none}}"
+                )
             svg = (
                 f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}'
                 f'''" viewBox="0 0 {w} {h}" data-palette="{palette["id"]}'''
@@ -253,7 +257,7 @@ def render(repo):
                     if i < len(steps) - 1:
                         b += line(f"M200 {y + 122}V{y + 155}")
                     b += card(28, y, 344, f"{i + 1:02}  " + s["title"], s["detail"])
-                b += para(28, h - 65, facts["process"]["result"], 344, 18, "highlight", 2)
+                b += para(28, h - 82, facts["process"]["result"], 344, 18, "highlight", 3)
             else:
                 cw = (912 - (len(steps) - 1) * 24) / len(steps)
                 for i, s in enumerate(steps):
